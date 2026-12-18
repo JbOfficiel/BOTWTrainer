@@ -4,7 +4,7 @@ Trainer Windows 11 pour **The Legend of Zelda: Breath of the Wild – Savage Win
 
 ## Utilisation
 
-1. Lancer `dist\1.0.0\BOTWTrainer.exe` (rien à installer), avant ou après le jeu.
+1. Lancer `dist\1.0.1\BOTWTrainer.exe` (rien à installer), avant ou après le jeu.
 2. Le trainer se connecte seul dès que le jeu est chargé, et se reconnecte après une fermeture.
 3. Activer la triche avec l'interrupteur ou la touche **Num 1** (modifiable ; Verr. Num doit être actif).
 
@@ -41,7 +41,7 @@ Si une version (Stable ou Nightly) change ce code, le trainer le détecte et ref
 SDK .NET 10 requis.
 
 ```powershell
-dotnet publish src/BOTWTrainer -c Release -o dist/1.0.0
+dotnet publish src/BOTWTrainer -c Release -o dist/1.0.1
 ```
 
 ## Publier une mise à jour
@@ -49,7 +49,7 @@ dotnet publish src/BOTWTrainer -c Release -o dist/1.0.0
 Le trainer lit `https://github.com/JbOfficiel/BOTWTrainer/releases/latest/download/update.json`. Après avoir augmenté `<Version>` dans `BOTWTrainer.csproj` :
 
 ```powershell
-dotnet run --project tools/ReleaseTool -- sign "$env:APPDATA\BOTWTrainer-Release\keys\release-signing-key.pem" dist\1.0.1\BOTWTrainer.exe 1.0.1 https://github.com/JbOfficiel/BOTWTrainer/releases/download/v1.0.1/BOTWTrainer.exe dist\1.0.1\update.json "Notes"
+dotnet run --project tools/ReleaseTool -- sign "$env:APPDATA\BOTWTrainer-Release\keys\release-signing-key.pem" dist\1.0.2\BOTWTrainer.exe 1.0.2 https://github.com/JbOfficiel/BOTWTrainer/releases/download/v1.0.2/BOTWTrainer.exe dist\1.0.2\update.json "Notes"
 ```
 
-Joindre ensuite `BOTWTrainer.exe` et `update.json` à la version GitHub `v1.0.1`. La clé privée reste dans `%APPDATA%\BOTWTrainer-Release` : la sauvegarder, ne jamais la publier.
+Joindre ensuite `BOTWTrainer.exe` et `update.json` à la version GitHub `v1.0.2`. La clé privée reste dans `%APPDATA%\BOTWTrainer-Release` : la sauvegarder, ne jamais la publier.

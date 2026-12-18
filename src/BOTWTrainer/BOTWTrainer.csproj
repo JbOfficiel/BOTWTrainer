@@ -10,7 +10,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>BOTWTrainer</AssemblyName>
     <RootNamespace>BOTWTrainer</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>BOTWTrainer</Product>
     <Company>Trainer personnel</Company>
     <Description>Trainer pour The Legend of Zelda: Breath of the Wild (Savage Wind Recomp)</Description>

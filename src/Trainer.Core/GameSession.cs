@@ -92,21 +92,28 @@ public sealed class GameSession : IDisposable
         var all = Process.GetProcessesByName(ProcessName);
         try
         {
-            var p = all.FirstOrDefault(x => OnlyPid == 0 || x.Id == OnlyPid);
-            if (p == null) { SetState(ConnectionState.NotRunning, $"Jeu non détecté — lancez {GameTitle}"); return; }
-            Attach(p);
+            var found = all.Where(x => OnlyPid == 0 || x.Id == OnlyPid).ToList();
+            if (found.Count == 0) { SetState(ConnectionState.NotRunning, $"Jeu non détecté — lancez {GameTitle}"); return; }
+            // With launch options (launch-flags.txt), savagewind.exe starts itself again and the first process only waits: the game
+            // is the one that has loaded its code. None has while the start screen is shown.
+            foreach (var p in found)
+                if (GameModule(p) is { } module) { Attach(p, module); return; }
+            SetState(ConnectionState.Attaching, $"{GameTitle} détecté — en attente du démarrage du jeu…");
         }
         finally { foreach (var x in all) x.Dispose(); }
     }
 
-    void Attach(Process p)
+    static ProcessModule? GameModule(Process p)
+    {
+        try { return p.Modules.Cast<ProcessModule>().FirstOrDefault(x => GameLibrary.ModuleName.Equals(x.ModuleName, StringComparison.OrdinalIgnoreCase)); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { return null; }   // starting or closing
+    }
+
+    void Attach(Process p, ProcessModule module)
     {
         ProcessMemory? mem = null;
         try
         {
-            // Savage Wind's start screen runs before the game code is loaded.
-            var module = p.Modules.Cast<ProcessModule>().FirstOrDefault(x => GameLibrary.ModuleName.Equals(x.ModuleName, StringComparison.OrdinalIgnoreCase));
-            if (module == null) { SetState(ConnectionState.Attaching, $"{GameTitle} détecté — en attente du démarrage du jeu…"); return; }
             SetState(ConnectionState.Attaching, $"Connexion au processus {p.Id}…");
             mem = new ProcessMemory(p);
             var v = GameVersionInfo.Detect(mem.ModulePath) ?? new(mem.ModulePath, "inconnue", "canal inconnu", "?");
@@ -166,6 +173,7 @@ public sealed class GameSession : IDisposable
                 {
                     _applied.Add(c.Id);
                     try { c.Tick(ctx); } catch (Exception ex) { c.SetState(CheatState.Error, ex.Message); }
+                    if (!_mem.IsAlive) return;      // the game closed meanwhile: not a failure of the cheat
                     if (!_logged.TryGetValue(c.Id, out var s) || s != c.State) { _logged[c.Id] = c.State; Emit($"{c.Name} : {c.Status}"); }
                 }
                 else if (!_applied.Contains(c.Id) || Restore(c, ctx)) c.SetState(CheatState.Off, "");
