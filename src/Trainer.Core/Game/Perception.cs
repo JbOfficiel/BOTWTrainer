@@ -3,12 +3,12 @@ using Trainer.Core.Memory;
 namespace Trainer.Core.Game;
 
 /// <param name="Valid">A game world is loaded.</param>
-/// <param name="Enemies">Active enemies the cheat applies to.</param>
+/// <param name="Creatures">Active enemies and wild animals the cheat applies to.</param>
 /// <param name="Aware">Those that perceive Link right now, through any sense.</param>
-/// <param name="Untouched">Active bosses and imposed fights, left as they are.</param>
-public readonly record struct PerceptionState(bool Valid, int Enemies, int Aware, int Untouched);
+/// <param name="Untouched">Active bosses and imposed fights, left as they are (mounts and domestic animals are not counted).</param>
+public readonly record struct PerceptionState(bool Valid, int Creatures, int Aware, int Untouched);
 
-/// <summary>Read-only view of what active enemies perceive (Awareness components, game 1.9.0). Lets the trainer check the
+/// <summary>Read-only view of what active creatures perceive (Awareness components, game 1.9.0). Lets the trainer check the
 /// effect in the game itself instead of assuming it.</summary>
 public sealed class Perception
 {
@@ -26,18 +26,18 @@ public sealed class Perception
         ulong arr = _m.Ptr(mgr + 0x30);
         int n = _m.Read<int>(mgr + 0x38);
         if (!Guest(arr) || n is < 0 or > 4096) return default;
-        int enemies = 0, aware = 0, untouched = 0;
+        int creatures = 0, aware = 0, untouched = 0;
         for (int i = 0; i < n; i++)
         {
             ulong a = _m.Ptr(arr + (ulong)i * 8);
             if (!Guest(a)) continue;
             var name = ActorName(_m.Ptr(a + 0x2E0));
-            if (!name.StartsWith("Enemy_", StringComparison.Ordinal)) continue;
-            if (DetectionHook.IsExcluded(name)) { untouched++; continue; }
-            enemies++;
+            if (!DetectionHook.IsCreature(name)) continue;
+            if (DetectionHook.IsExcluded(name)) { if (name[0] == 'E') untouched++; continue; }
+            creatures++;
             if (PerceivesLink(a)) aware++;
         }
-        return new(true, enemies, aware, untouched);
+        return new(true, creatures, aware, untouched);
     }
 
     string ActorName(ulong actor)

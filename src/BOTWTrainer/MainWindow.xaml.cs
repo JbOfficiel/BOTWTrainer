@@ -126,7 +126,7 @@ public partial class MainWindow : Window
             : "Détection automatique de savagewind.exe";
         SupportText.Text = v != null ? v.ExePath : "";
         var p = _session.Perception;
-        ModeText.Text = !attached || !p.Valid ? "—" : p.Enemies + p.Untouched == 0 ? "Aucun" : $"{p.Enemies + p.Untouched} · {p.Aware} voi{(p.Aware > 1 ? "en" : "")}t Link";
+        ModeText.Text = !attached || !p.Valid ? "—" : p.Creatures + p.Untouched == 0 ? "Aucun" : $"{p.Creatures + p.Untouched} · {p.Aware} voi{(p.Aware > 1 ? "en" : "")}t Link";
     }
 
     // ------------------------------------------------------------------ actions

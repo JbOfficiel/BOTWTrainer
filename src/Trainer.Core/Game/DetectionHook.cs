@@ -4,12 +4,12 @@ using Trainer.Core.Memory;
 namespace Trainer.Core.Game;
 
 /// <summary>
-/// Makes Link imperceptible to enemies, at the point every sense goes through.
+/// Makes Link imperceptible to enemies and wild animals, at the point every sense goes through.
 ///
 /// Each creature of the game has an "Awareness" component: sight, hearing, terror, worry and base proximity. Before a source is
 /// handed to ANY of them, the game asks one function (1.9.0: main+0x10E0A00) "is this source myself?" and ignores the source
 /// when the answer is yes. It is called from two functions only, twice each: sight/proximity/terror/worry, and hearing.
-/// Those 4 calls are sent to a small routine that also answers yes when the observer is an enemy (actor "Enemy_*") and the
+/// Those 4 calls are sent to a small routine that also answers yes when the observer is an enemy or a wild animal (actors "Enemy_*", "Animal_*") and the
 /// source is Link ("GameROMPlayer"). Everything else goes to the game's function unchanged.
 ///
 /// Only the memory of the running process is changed; the calls are put back when the cheat is turned off.
@@ -20,7 +20,8 @@ public sealed class DetectionHook
     const int Data = 0x800, CaveSize = 0x1000;
     const ulong Magic = 0x3130_4B48_5754_4F42;   // "BOTWHK01"
 
-    /// <summary>Enemies left untouched: bosses and fights the game imposes. Without perception they might not start or not go on.
+    /// <summary>Creatures left untouched: bosses and fights the game imposes, which might not start or not go on without perception,
+    /// and mounts and domestic animals.
     /// Prefixes of the actor name; '\u0001' = the name must end there. (The DLC's final monk is not an "Enemy_" actor.)</summary>
     static readonly string[] Excluded =
     {
@@ -31,8 +32,11 @@ public sealed class DetectionHook
         "Enemy_Assassin_Middle_Quest",  // quest duel
         "Enemy_SandwormR",              // Molduking (Champions' Ballad)
         "Enemy_Golem_Fire_R",           // Igneo Talus Titan (Champions' Ballad)
+        "Animal_Horse", "Animal_Donkey", "Animal_Sunazarashi",   // mounts (the last one: sand seals)
+        "Animal_Dog", "Animal_Cow", "Animal_Sheep", "Animal_Goat", "Animal_Kokko",   // domestic (wild goats are Animal_WildGoat)
     };
 
+    public static bool IsCreature(string name) => name.StartsWith("Enemy_", StringComparison.Ordinal) || name.StartsWith("Animal_", StringComparison.Ordinal);
     public static bool IsExcluded(string name) =>
         Excluded.Any(e => e[^1] == '\u0001' ? name == e[..^1] : name.StartsWith(e, StringComparison.Ordinal));
 
@@ -108,14 +112,19 @@ public sealed class DetectionHook
         x.B(0x41, 0x81, 0x79, 0x04).D(Text4("ROMP")).Jcc(NE, "game");
         x.B(0x41, 0x81, 0x79, 0x08).D(Text4("laye")).Jcc(NE, "game");
 
-        // --- the observer: is it an enemy?
+        // --- the observer: is it an enemy or an animal?
         x.B(0x48, 0x8B, 0x11); CheckRdx();                                  // rdx = x0, the Awareness
         x.B(0x48, 0x8B, 0x92).D(0x2E0); CheckRdx();                         // rdx = its actor
         x.B(0x48, 0x8B, 0x52, 0x10); CheckRdx();                            // rdx = its name
-        x.B(0x81, 0x3A).D(Text4("Enem")).Jcc(NE, "game");
-        x.B(0x66, 0x81, 0x7A, 0x04, (byte)'y', (byte)'_').Jcc(NE, "game");
+        x.B(0x81, 0x3A).D(Text4("Enem")).Jcc(NE, "animal");
+        x.B(0x66, 0x81, 0x7A, 0x04, (byte)'y', (byte)'_').Jcc(NE, "game").Jmp("search");
+        x.Label("animal");
+        x.B(0x81, 0x3A).D(Text4("Anim")).Jcc(NE, "game");
+        x.B(0x66, 0x81, 0x7A, 0x04, (byte)'a', (byte)'l').Jcc(NE, "game");
+        x.B(0x80, 0x7A, 0x06, (byte)'_').Jcc(NE, "game");
 
-        // --- one of the enemies left untouched?  r8 = position in the list, r9 = position in the name
+        // --- one of those left untouched?  r8 = position in the list, r9 = position in the name
+        x.Label("search");
         x.RipLabel(new byte[] { 0x4C, 0x8D, 0x05 }, "list");                // lea r8,[list]
         x.Label("entry");
         x.B(0x41, 0x80, 0x38, 0x00).Jcc(E, "hide");                         // end of the list
@@ -133,7 +142,7 @@ public sealed class DetectionHook
         x.B(0x45, 0x84, 0xD2).Jcc(NE, "skip");
         x.Jmp("entry");
 
-        // --- no: same answer as for the enemy's own body, the source is ignored
+        // --- no: same answer as for the creature's own body, the source is ignored
         x.Label("hide");
         x.B(0xF0, 0x48, 0xFF, 0x40, 0x10);                                  // lock inc qword [rax+16]
         x.B(0x48, 0xC7, 0x01, 0x01, 0x00, 0x00, 0x00, 0xC3);                // x0 = 1 ; ret
